@@ -1,0 +1,16 @@
+# Ignore third-party package dependencies
+node_modules/
+vendor/
+
+# Ignore environment variables and API keys
+.env
+*.pem
+
+# Ignore operating system files
+.DS_Store
+Thumbs.db
+
+# Ignore build artifacts and log files
+dist/
+build/
+*.log
