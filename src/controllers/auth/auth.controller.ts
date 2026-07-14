@@ -7,11 +7,29 @@ import jwt from 'jsonwebtoken';
 import { sendEmail } from "../../lib/email";
 import { createAccessToken, createRefreshToken, verifyRefreshToken } from "../../lib/token";
 import crypto from 'crypto';
+import { OAuth2Client } from "google-auth-library";
+import { generateSecret, generateURI, verify } from "otplib";
+
 
 function getAppUrl(){
     return process.env.APP_URL || `http://localhost:${process.env.PORT}`
 }
 
+function getGoogleClient(){
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret= process.env.GOOGLE_CLIENT_SECRET;
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+
+    if(!clientId || !clientSecret){
+        throw new Error('google client id and secret both are missing')
+    }
+
+    return new OAuth2Client({
+        clientId,
+        clientSecret,
+        redirectUri
+    })
+}
 
 export async function resgisterHandler(req: Request, res: Response){
     try {
@@ -126,12 +144,13 @@ export async function loginHandler(req: Request, res: Response){
                 message : 'Invalid data!', errors: result.error.flatten()
             })
         }
-        const {email, password} = result.data;
+        const {email, password, twoFactorAuth} = result.data;
         const normalizedEmail = email.toLowerCase().trim();
         const user = await User.findOne({email: normalizedEmail});
         if(!user){
             return res.status(400).json({message: 'invalid email or paasword'})
         }
+
         const ok = await checkPassword(password, user.passwordHash);
 
         if(!ok){
@@ -140,6 +159,25 @@ export async function loginHandler(req: Request, res: Response){
         if(!user.isEmailVarified){
             return res.status(403).json({message: 'Please verify your email before loging....'})
         }
+        if(user.twoFactorEnabled){
+            if(!twoFactorAuth || typeof twoFactorAuth !== 'string'){
+                return res.status(400).json({message: 'two factor code is required'})
+            }
+            if(!user.twoFactorSecret){
+                return res.status(400).json({message: 'two factor misconfigured for this account'})
+            }
+            // verify the using otplib
+            const twoFactorSecret = user.twoFactorSecret;
+            const result2fa = await verify({
+                secret: twoFactorSecret,
+                token: twoFactorAuth,
+            });
+
+            if(!result2fa.valid){
+                return res.status(400).json({message: 'invalid two factor code'})
+            }
+        }
+        
 
         const accessToken = createAccessToken(
             user.id,
@@ -325,6 +363,229 @@ export async function resetPasswordHandler(req: Request, res: Response){
             message : "reset password successfully!"
         });
      } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            message: "internal server error"
+        })
+    }
+}
+
+export async function googleAuthStartHandler(_req: Request, res: Response){
+    try {
+        
+        const client = getGoogleClient()
+
+        const url = client.generateAuthUrl({
+            access_type: 'offline',
+            prompt : 'consent',
+            scope : ['openid','email','profile']
+        })
+
+        return res.redirect(url)
+
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            message: "internal server error"
+        })
+    }
+}
+
+export async function googleAuthCallback(req: Request, res: Response){
+    const code = req.query.code as string | undefined;
+
+    if(!code){
+        return res.status(400).json({
+            message : "missing code in callback"
+        });
+    }
+    try {
+        const client = getGoogleClient();
+
+        const { tokens } = await client.getToken(code);
+        if(!tokens.id_token){
+            return res.status(400).json({
+            message : "No googles id_token is present"
+           });
+        }
+
+        // varify id token and read the user info from it
+        const ticket = await client.verifyIdToken({
+            idToken : tokens.id_token,
+            audience : process.env.GOOGLE_CLIENT_ID as string 
+        })
+
+        const payload = ticket.getPayload();
+
+        const email = payload?.email;
+
+        const emailVerified = payload?.email_verified;
+
+        if(!email || !emailVerified){
+            return res.status(400).json({
+            message : "Google email account is not vefied"
+           });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        let user = await User.findOne({ email: normalizedEmail})
+
+        if(!user){
+            const randomPassword = crypto.randomBytes(16).toString('hex');
+            const passwordHash = await hashPassword(randomPassword);
+
+            user = await User.create({
+                email: normalizedEmail,
+                passwordHash,
+                role : 'user',
+                isEmailVarified: true,
+                twoFactorEnabled: false
+            })
+
+
+        }else{
+            if(!user.isEmailVarified){
+                user.isEmailVarified = true,
+                await user.save();
+            }
+        }
+
+        const accessToken = createAccessToken(
+            user.id,
+            user.role,
+            user.tokenVersion
+        )
+
+        const newRefreshToken = createRefreshToken(user.id, user.tokenVersion)
+
+        const isProd = process.env.NODE_ENV === "production";
+        res.cookie("refreshToken", newRefreshToken, {
+            httpOnly : true,
+            secure: isProd,
+            sameSite : 'lax',
+            maxAge : 7 * 24 * 60 * 60 * 1000
+        });
+        return res.json({
+            message : 'google login successful',
+            accessToken,
+            user: {
+                id : user.id,
+                email : user.email,
+                role : user.role,
+                isEmailVerified : user.isEmailVarified
+            }
+        })
+
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            message: "internal server error"
+        })
+    }
+}
+
+export async function twoFASetuphandler(req: Request, res:Response){
+
+    const authReq = req as any;
+    const authUser = authReq.user;
+
+    if(!authUser){
+        return res.status(401).json({
+            message: 'Not authenticated'
+        })
+    }
+
+    try {
+        const user = await User.findById(authUser.id);
+        if(!user){
+            return res.status(404).json({
+            message: 'user not found'
+        })
+        }
+        const secret = generateSecret();
+        const issuer = 'NodeAdvancedAuthApp'
+
+        const optAuthUrl = generateURI ({
+            issuer,
+            label: user.email,
+            secret,
+        });
+
+        user.twoFactorSecret = secret;
+        user.twoFactorEnabled = false;
+
+        await user.save();
+
+        return res.json({
+            message: "2fa setup is done",
+            optAuthUrl,
+            secret
+
+        })
+        
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            message: "internal server error"
+        })
+    }
+}
+
+export async function twoFAVerifyHandler(req: Request, res:Response){
+
+    const authReq = req as any;
+    const authUser = authReq.user;
+
+    if(!authUser){
+        return res.status(401).json({
+            message: 'Not authenticated'
+        })
+    }
+
+    const {code} = req.body as {code? : string}
+    if(!code){
+        return res.status(400).json({
+            message: 'two factor code is required'
+        })
+    }
+
+
+    try {
+        const user = await User.findById(authUser.id);
+        if(!user){
+            return res.status(404).json({
+            message: 'user not found'
+        })
+        }
+        if(!user.twoFactorSecret){
+            return res.status(400).json({
+            message: 'you donot have 2fa setup yet'
+        })
+        }
+
+        const inValid = await verify({
+            secret: user.twoFactorSecret,
+            token: code,
+        })
+
+        if(!inValid){
+            return res.status(400).json({
+            message: 'invalid two factor code'
+        })
+        }
+
+        user.twoFactorEnabled = true;
+        await user.save()
+
+        return res.json({
+            message: "2FA enabled successfully",
+            twoFactorEnabled: true
+        })
+
+    } catch (error) {
         console.log(error)
         return res.status(500).json({
             message: "internal server error"

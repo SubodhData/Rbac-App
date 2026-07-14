@@ -1,5 +1,17 @@
 import {Router} from 'express';
-import { loginHandler, resgisterHandler, verifyEmailHandler ,refreshTokenHandler, logoutHandler, forgetPasswordHandler, resetPasswordHandler } from '../controllers/auth/auth.controller';
+import { loginHandler, 
+    resgisterHandler, 
+    verifyEmailHandler ,
+    refreshTokenHandler, 
+    logoutHandler, 
+    forgetPasswordHandler, 
+    resetPasswordHandler, 
+    googleAuthStartHandler,
+    googleAuthCallback,
+    twoFASetuphandler,
+    twoFAVerifyHandler
+} from '../controllers/auth/auth.controller';
+import requireAuth from '../middleware/requireAuth';
 
 
 
@@ -12,5 +24,9 @@ router.post("/refresh", refreshTokenHandler)
 router.post("/logout", logoutHandler);
 router.post("/forget-password", forgetPasswordHandler);
 router.post("/reset-password", resetPasswordHandler);
+router.get("/google", googleAuthStartHandler);
+router.get("/google/callback", googleAuthCallback)
+router.post("/2fa/setup", requireAuth, twoFASetuphandler)
+router.post("/2fa/verify", requireAuth, twoFAVerifyHandler)
 
 export default router;
