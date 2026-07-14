@@ -1,0 +1,359 @@
+:root {
+  --ink: #121826;
+  --ink-soft: #1b2436;
+  --paper: #f5f6f8;
+  --paper-raised: #ffffff;
+  --line: #e3e5ea;
+  --brass: #b98a3f;
+  --brass-soft: #f1e2c6;
+  --teal: #17786b;
+  --teal-soft: #d9efe9;
+  --danger: #b3432f;
+  --danger-soft: #f6dfd8;
+  --text-primary: #161c2b;
+  --text-muted: #616a7d;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+a {
+  color: var(--ink);
+}
+
+a:hover {
+  color: var(--brass);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+.form-control:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.btn {
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding-inline: 1.1rem;
+}
+
+.btn-brass {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  position: relative;
+}
+
+.btn-brass:hover,
+.btn-brass:focus {
+  background-color: var(--ink-soft);
+  border-color: var(--ink-soft);
+  color: #fff;
+}
+
+.btn-brass::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--brass);
+  vertical-align: middle;
+}
+
+.btn-outline-ink {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+}
+
+.btn-outline-ink:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.form-control,
+.form-select {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 0.6rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px var(--brass-soft);
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.app-navbar {
+  background: var(--ink);
+  border-bottom: 3px solid var(--brass);
+}
+
+.app-navbar .navbar-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-navbar .chip {
+  width: 22px;
+  height: 16px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--brass), #8a6524);
+  display: inline-block;
+  position: relative;
+}
+
+.app-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+
+.app-navbar .nav-link.active,
+.app-navbar .nav-link:hover {
+  color: #fff;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+}
+
+.keycard {
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(18, 22, 38, 0.04), 0 12px 32px -16px rgba(18, 22, 38, 0.18);
+  overflow: hidden;
+  position: relative;
+}
+
+.keycard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--brass) 0 18px,
+    transparent 18px 26px
+  );
+  opacity: 0.7;
+}
+
+.keycard-header {
+  padding: 1.75rem 1.75rem 0.5rem;
+}
+
+.keycard-body {
+  padding: 1rem 1.75rem 1.75rem;
+}
+
+.keycard-chip {
+  width: 38px;
+  height: 28px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, var(--brass), #8a6524);
+  margin-bottom: 0.9rem;
+  position: relative;
+}
+
+.keycard-chip::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 3px;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font-mono);
+}
+
+.role-badge.admin {
+  background: var(--brass-soft);
+  color: #7a5a22;
+}
+
+.role-badge.user {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.on {
+  background: var(--teal);
+}
+
+.status-dot.off {
+  background: var(--danger);
+}
+
+.stat-card {
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.stat-card .stat-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.stat-card .stat-value {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-top: 0.2rem;
+}
+
+.table-access thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--ink);
+  font-weight: 700;
+  background: transparent;
+}
+
+.table-access td {
+  vertical-align: middle;
+  font-size: 0.92rem;
+}
+
+.divider-scan {
+  height: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--line) 0 10px,
+    transparent 10px 16px
+  );
+  margin: 1.25rem 0;
+}
+
+.auth-shell {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(185, 138, 63, 0.08), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(23, 120, 107, 0.07), transparent 40%),
+    var(--paper);
+}
+
+.brand-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.text-muted-soft {
+  color: var(--text-muted);
+}
+
+.otp-input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+.footer-strip {
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+code,
+.code-pill {
+  font-family: var(--font-mono);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.4rem;
+  border-radius: 5px;
+  font-size: 0.85em;
+  word-break: break-all;
+}
